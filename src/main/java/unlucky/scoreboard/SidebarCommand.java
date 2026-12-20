@@ -1,12 +1,14 @@
 package unlucky.scoreboard;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
@@ -35,10 +37,10 @@ public final class SidebarCommand {
 							ctx.getSource().sendSuccess(() -> top(StatBoard.PLAYTIME), false);
 							return 1;
 						})
-						.then(Commands.argument("board", StringArgumentType.word())
-								.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(StatBoard.ids(), builder))
+						.then(Commands.argument("board", StringArgument.word())
+								.suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> SuggestionContext.suggest(StatBoard.ids(), builder)))
 								.executes(ctx -> {
-									String id = StringArgumentType.getString(ctx, "board");
+									String id = StringArgument.getString(ctx, "board");
 									StatBoard board = StatBoard.byId(id);
 									if (board == null) {
 										ctx.getSource().sendFailure(Component.literal("Unknown board \"" + id + "\". Try /sidebar boards."));
@@ -53,7 +55,7 @@ public final class SidebarCommand {
 							return 1;
 						}))
 				.then(Commands.literal("reload")
-						.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+						.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 						.executes(ctx -> {
 							UnluckyScoreboard.CONFIG = ScoreboardConfig.load();
 							StatsManager.rescan(ctx.getSource().getServer());
